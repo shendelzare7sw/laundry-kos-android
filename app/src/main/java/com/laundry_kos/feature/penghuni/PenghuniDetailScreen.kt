@@ -109,6 +109,8 @@ fun PenghuniDetailScreen(
     var showGantiNomorDialog by remember { mutableStateOf(false) }
     var showPindahDialog by remember { mutableStateOf(false) }
     var showKeluarDialog by remember { mutableStateOf(false) }
+    var showBatalkanPindahDialog by remember { mutableStateOf(false) }
+    var showBatalkanKeluarDialog by remember { mutableStateOf(false) }
     var showSesuaikanKuotaDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.snackbarMessage) {
@@ -317,10 +319,18 @@ fun PenghuniDetailScreen(
                                     )
                                 }
                                 if (perms.bisaBatalkanPindah) {
-                                    add(PenghuniActionItem("Batal Pindah", Icons.AutoMirrored.Filled.Undo) { viewModel.batalkanPindah() })
+                                    add(
+                                        PenghuniActionItem("Batal Pindah", Icons.AutoMirrored.Filled.Undo) {
+                                            showBatalkanPindahDialog = true
+                                        },
+                                    )
                                 }
                                 if (perms.bolehKelolaKontrak && p.status == "keluar") {
-                                    add(PenghuniActionItem("Batalkan Keluar", Icons.AutoMirrored.Filled.Undo) { viewModel.batalkanKeluar() })
+                                    add(
+                                        PenghuniActionItem("Batalkan Keluar", Icons.AutoMirrored.Filled.Undo) {
+                                            showBatalkanKeluarDialog = true
+                                        },
+                                    )
                                 }
                             }
                             if (actionItems.isNotEmpty()) {
@@ -341,6 +351,7 @@ fun PenghuniDetailScreen(
                                                 val border = if (btn.isDanger) ext.danger.copy(alpha = 0.45f) else ext.lineStrong
                                                 OutlinedButton(
                                                     onClick = btn.onClick,
+                                                    enabled = !uiState.actionLoading,
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .height(40.dp),
@@ -563,9 +574,11 @@ fun PenghuniDetailScreen(
                         OutlinedTextField(value = nama, onValueChange = { nama = it }, label = { Text("Nama") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = alias, onValueChange = { alias = it }, label = { Text("Alias") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         if (detail.permissions.bolehKelolaKontrak) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf("aktif" to "Aktif", "booking" to "Booking").forEach { (k, l) ->
-                                    FilterChip(selected = status == k, onClick = { status = k }, label = { Text(l) })
+                            if (p.status != "keluar") {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("aktif" to "Aktif", "booking" to "Booking").forEach { (k, l) ->
+                                        FilterChip(selected = status == k, onClick = { status = k }, label = { Text(l) })
+                                    }
                                 }
                             }
                             DatePickerField(label = "Tanggal Masuk", valueIso = tanggalMasuk, onValueSelected = { tanggalMasuk = it })
@@ -736,6 +749,60 @@ fun PenghuniDetailScreen(
                             viewModel.clearDialogError()
                             showKeluarDialog = false
                         },
+                    ) { Text("Batal") }
+                },
+            )
+        }
+
+        if (showBatalkanPindahDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!uiState.actionLoading) showBatalkanPindahDialog = false
+                },
+                title = { Text("Batalkan Pindah Kamar?") },
+                text = {
+                    Text("Penghuni akan dikembalikan ke kamar sebelumnya jika kamar asal masih kosong.")
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !uiState.actionLoading,
+                        onClick = {
+                            showBatalkanPindahDialog = false
+                            viewModel.batalkanPindah()
+                        },
+                    ) { Text("Ya, Batalkan") }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !uiState.actionLoading,
+                        onClick = { showBatalkanPindahDialog = false },
+                    ) { Text("Batal") }
+                },
+            )
+        }
+
+        if (showBatalkanKeluarDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!uiState.actionLoading) showBatalkanKeluarDialog = false
+                },
+                title = { Text("Batalkan Status Keluar?") },
+                text = {
+                    Text("${p.nama} akan diaktifkan kembali di kamar terakhirnya jika kamar masih tersedia.")
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !uiState.actionLoading,
+                        onClick = {
+                            showBatalkanKeluarDialog = false
+                            viewModel.batalkanKeluar()
+                        },
+                    ) { Text("Ya, Aktifkan") }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !uiState.actionLoading,
+                        onClick = { showBatalkanKeluarDialog = false },
                     ) { Text("Batal") }
                 },
             )
